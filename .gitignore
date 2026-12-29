@@ -1,0 +1,8 @@
+target/
+out/testcases.json
+Reports/
+*.log
+__pycache__/
+.venv/
+.env
+.vscode/

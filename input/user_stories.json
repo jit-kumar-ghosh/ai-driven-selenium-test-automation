@@ -1,0 +1,9 @@
+{
+  "user_stories": [
+    {
+      "id": "US-001",
+      "title": "Login with valid credentials",
+      "story": "As a registered shopper, I want to log in with valid credentials so that I can view products."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+Create concise UI automation test cases from the user stories below.
+
+Return ONLY valid JSON using this structure:
+{
+  "test_suite_id": "string",
+  "app_under_test": "https://www.saucedemo.com",
+  "test_cases": [
+    {
+      "id": "string",
+      "title": "string",
+      "priority": "P1",
+      "gherkin": "string",
+      "expected_results": ["string"]
+    }
+  ]
+}
+
+Do not invent credentials. For SauceDemo's standard login scenario, use
+standard_user and secret_sauce. Each test case must have at least one expected
+result.

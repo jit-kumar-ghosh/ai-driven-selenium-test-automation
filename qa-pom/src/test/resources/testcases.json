@@ -1,0 +1,14 @@
+{
+  "test_suite_id": "TS-JAVA-001",
+  "app_under_test": "https://www.saucedemo.com",
+  "test_cases": [
+    {
+      "id": "TC-001",
+      "title": "Login with valid credentials",
+      "priority": "P1",
+      "username": "standard_user",
+      "password": "secret_sauce",
+      "expected_title": "Products"
+    }
+  ]
+}
