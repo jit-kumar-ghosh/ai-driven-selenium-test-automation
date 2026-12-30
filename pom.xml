@@ -56,6 +56,12 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
                 <configuration>
+                    <properties>
+                        <property>
+                            <name>listener</name>
+                            <value>com.example.qapom.core.AllureReportListener,com.example.qapom.core.TestListener</value>
+                        </property>
+                    </properties>
                     <suiteXmlFiles>
                         <suiteXmlFile>qa-pom/src/test/resources/testng.xml</suiteXmlFile>
                     </suiteXmlFiles>
