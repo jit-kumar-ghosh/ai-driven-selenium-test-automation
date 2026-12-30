@@ -1,10 +1,13 @@
 package com.example.qapom.core;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.qameta.allure.Allure;
+import io.qameta.allure.AttachmentOptions;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -24,8 +27,15 @@ public final class Reporter {
             String screenshotPath = "";
             if (driver instanceof TakesScreenshot screenshotDriver) {
                 Path screenshot = reports.resolve(testId + ".png");
-                Files.write(screenshot, screenshotDriver.getScreenshotAs(OutputType.BYTES));
+                byte[] png = screenshotDriver.getScreenshotAs(OutputType.BYTES);
+                Files.write(screenshot, png);
                 screenshotPath = screenshot.toString();
+                try {
+                    Allure.attachment(testId + " browser screenshot", "image/png",
+                            new ByteArrayInputStream(png), AttachmentOptions.withFileExtension(".png"));
+                } catch (RuntimeException e) {
+                    System.err.println("Could not attach screenshot to Allure: " + e.getMessage());
+                }
             }
 
             Map<String, Object> result = new LinkedHashMap<>();

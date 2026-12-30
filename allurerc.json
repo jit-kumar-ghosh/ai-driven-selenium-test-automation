@@ -1,0 +1,11 @@
+{
+  "name": "SauceDemo Selenium Tests",
+  "plugins": {
+    "awesome": {
+      "options": {
+        "singleFile": true,
+        "groupBy": ["suite"]
+      }
+    }
+  }
+}

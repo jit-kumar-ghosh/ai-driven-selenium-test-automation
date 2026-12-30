@@ -7,7 +7,7 @@ the approved scenarios in Java.
 
 Run all commands from the project root, the folder containing [pom.xml](pom.xml).
 
-## Run the login test and open the HTML report
+## Run the login test and open the TestNG report
 
 Install JDK 17+, Maven 3.8+ and Google Chrome. Selenium Manager resolves
 ChromeDriver when needed. The included test runs without Python or an API key.
@@ -31,10 +31,46 @@ Run `mvn test`, then open the report with the command for your system.
 To run Chrome without a visible browser window, use `mvn test "-Dheadless=true"`.
 The suite currently includes only [LoginTest](qa-pom/src/test/java/com/example/qapom/tests/LoginTest.java).
 
-### Where to find results
+## Generate and open the Allure dashboard
+
+Maven runs the Allure TestNG adapter alongside TestNG's built-in reports.
+The adapter writes the test status, steps and browser screenshot to
+`target/allure-results/`. The Allure CLI builds the HTML dashboard from those files.
+
+Install the CLI once on a machine with Node.js and npm. This project was
+tested with Node.js 22.14.0 and Allure CLI 3.22.1.
+
+```powershell
+npm.cmd install --global allure@3.22.1
+allure.cmd --version
+```
+
+For a fresh run in Windows PowerShell, use
+
+```powershell
+mvn clean test "-Dheadless=true"
+allure.cmd generate target/allure-results --clean
+Start-Process .\allure-report\index.html
+```
+
+If you already ran the tests, skip the Maven command. You can generate a
+report after a failed test if the adapter wrote results. `mvn clean` clears
+previous results under `target/`, and `--clean` replaces the generated
+`allure-report/` folder. Keep manual files outside both directories.
+
+On macOS or Linux, use `npm` and `allure` without the `.cmd` suffix. Open
+`allure-report/index.html` with `open` on macOS or `xdg-open` on Linux.
+
+[allurerc.json](allurerc.json) embeds the report in a single HTML file.
+Open **Login smoke test** and select **A valid login opens the Products page**
+to see the steps and **TC-001 browser screenshot**. Review screenshots before
+sharing the file.
+
+## Where to find results
 
 | File | What to check |
 | --- | --- |
+| `allure-report/index.html` | Allure dashboard with test steps, timings and the browser screenshot |
 | `target/surefire-reports/index.html` | Interactive TestNG report with test results, timings and failure details |
 | `target/surefire-reports/emailable-report.html` | Compact HTML summary |
 | `Reports/execution_report.json` | Latest result written by the Java reporter |

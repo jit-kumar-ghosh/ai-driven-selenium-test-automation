@@ -1,4 +1,6 @@
 target/
+allure-report/
+allure-results/
 out/testcases.json
 Reports/
 *.log
