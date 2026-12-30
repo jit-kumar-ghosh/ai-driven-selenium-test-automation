@@ -3,13 +3,16 @@ package com.example.qapom.core;
 import org.openqa.selenium.WebDriver;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Optional;
+import org.testng.annotations.Parameters;
 
 public abstract class BaseTest {
     private final ThreadLocal<WebDriver> browsers = new ThreadLocal<>();
 
     @BeforeMethod
-    public void startBrowser() {
-        browsers.set(DriverFactory.create());
+    @Parameters("browser")
+    public void startBrowser(@Optional("chrome") String browser) {
+        browsers.set(DriverFactory.create(browser));
     }
 
     protected WebDriver driver() {

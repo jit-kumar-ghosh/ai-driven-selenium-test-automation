@@ -9,8 +9,9 @@ Run all commands from the project root, the folder containing [pom.xml](pom.xml)
 
 ## Run the login test and open the TestNG report
 
-Install JDK 17+, Maven 3.8+ and Google Chrome. Selenium Manager resolves
-ChromeDriver when needed. The included test runs without Python or an API key.
+Install JDK 17+, Maven 3.8+, Google Chrome and Microsoft Edge. Selenium
+Manager resolves browser drivers when needed. The included test runs without
+Python or an API key.
 
 ### Windows PowerShell
 
@@ -28,7 +29,8 @@ Run `mvn test`, then open the report with the command for your system.
 | macOS | `open target/surefire-reports/index.html` |
 | Linux desktop | `xdg-open target/surefire-reports/index.html` |
 
-To run Chrome without a visible browser window, use `mvn test "-Dheadless=true"`.
+The suite runs the login test in Chrome and Microsoft Edge in parallel. To run
+local browsers without a visible browser window, use `mvn test "-Dheadless=true"`.
 The suite currently includes only [LoginTest](qa-pom/src/test/java/com/example/qapom/tests/LoginTest.java).
 
 ## Generate and open the Allure dashboard
