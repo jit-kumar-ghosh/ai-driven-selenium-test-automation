@@ -45,16 +45,17 @@ npm.cmd install --global allure@3.22.1
 allure.cmd --version
 ```
 
-For a fresh run in Windows PowerShell, use
+Maven registers a TestNG listener that generates the HTML dashboard when
+testing finishes, including after assertion failures. CLI errors produce a
+warning and leave the test outcome unchanged. For a fresh run in PowerShell, use
 
 ```powershell
 mvn clean test "-Dheadless=true"
-allure.cmd generate target/allure-results --clean
 Start-Process .\allure-report\index.html
 ```
 
-If you already ran the tests, skip the Maven command. You can generate a
-report after a failed test if the adapter wrote results. `mvn clean` clears
+To rebuild the dashboard without rerunning tests, use
+`allure.cmd generate target/allure-results --clean`. `mvn clean` clears
 previous results under `target/`, and `--clean` replaces the generated
 `allure-report/` folder. Keep manual files outside both directories.
 
