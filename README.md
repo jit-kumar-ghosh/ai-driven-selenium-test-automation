@@ -1,175 +1,135 @@
 # GenAI + Selenium QA Automation (Java)
 
-The Java suite uses Selenium and TestNG to check that a valid SauceDemo login
-opens the Products page. An optional Python script uses OpenAI to draft new
-test cases from user stories. A developer reviews those drafts and implements
-the approved scenarios in Java.
+Selenium and TestNG tests for SauceDemo, run in Chrome and Microsoft Edge in
+parallel. An optional Python script uses OpenAI to draft test cases from user
+stories.
 
-Run all commands from the project root, the folder containing [pom.xml](pom.xml).
+## Workflows
 
-## Run the login test and open the TestNG report
+### Test execution
 
-Install JDK 17+, Maven 3.8+, Google Chrome and Microsoft Edge. Selenium
-Manager resolves browser drivers when needed. The included test runs without
-Python or an API key.
+`mvn test` runs the suite defined in [testng.xml](qa-pom/src/test/resources/testng.xml)
+and writes the reports.
 
-### Windows PowerShell
-
-```powershell
-mvn test
-Start-Process .\target\surefire-reports\index.html
+```mermaid
+flowchart LR
+    A[mvn test] --> B[TestNG suite]
+    B --> C[Login test in Chrome]
+    B --> D[Login test in Edge]
+    C --> E[Results and screenshots]
+    D --> E
+    E --> F[TestNG report]
+    E --> G[Allure report]
+    E --> H[Reports folder]
 ```
 
-### macOS or Linux
+### Adding a test with GenAI
 
-Run `mvn test`, then open the report with the command for your system.
+The generator only drafts test cases. A developer reviews them and writes the
+Java tests.
 
-| System | Command |
-| --- | --- |
-| macOS | `open target/surefire-reports/index.html` |
-| Linux desktop | `xdg-open target/surefire-reports/index.html` |
+```mermaid
+flowchart LR
+    A[input/user_stories.json] --> B[generate_testcases.py]
+    P[genai/prompt.txt] --> B
+    B <--> O[OpenAI API]
+    B --> C[out/testcases.json]
+    C --> D[Developer review]
+    D --> E[Page object and test in Java]
+    E --> F[Register in testng.xml]
+    F --> G[mvn test]
+```
 
-The suite runs the login test in Chrome and Microsoft Edge in parallel. To run
-local browsers without a visible browser window, use `mvn test "-Dheadless=true"`.
-The suite currently includes only [LoginTest](qa-pom/src/test/java/com/example/qapom/tests/LoginTest.java).
+## Prerequisites
 
-## Generate and open the Allure dashboard
+| Tool | Version | Needed for |
+| --- | --- | --- |
+| JDK | 17 or later | Running the tests |
+| Maven | 3.8 or later | Building and running the tests |
+| Google Chrome | Current | Running the tests |
+| Microsoft Edge | Current | Running the tests |
+| Node.js and npm | Tested with Node.js 22.14.0 | Allure report (optional) |
+| Allure CLI | 3.22.1 | Allure report (optional) |
+| Python | 3.10 or later | GenAI generator (optional) |
+| OpenAI API key | - | GenAI generator (optional) |
 
-Maven runs the Allure TestNG adapter alongside TestNG's built-in reports.
-The adapter writes the test status, steps and browser screenshot to
-`target/allure-results/`. The Allure CLI builds the HTML dashboard from those files.
+Maven downloads the Java libraries, and Selenium Manager resolves the browser
+drivers. The Python script uses only the standard library, so there is nothing
+to `pip install`.
 
-Install the CLI once on a machine with Node.js and npm. This project was
-tested with Node.js 22.14.0 and Allure CLI 3.22.1.
+## Commands
+
+Run all commands from the project root. They are written for Windows
+PowerShell.
+
+### Check the installation
+
+```powershell
+java -version
+mvn -version
+python --version
+node --version
+```
+
+### Install the Allure CLI (once)
 
 ```powershell
 npm.cmd install --global allure@3.22.1
 allure.cmd --version
 ```
 
-Maven registers a TestNG listener that generates the HTML dashboard when
-testing finishes, including after assertion failures. CLI errors produce a
-warning and leave the test outcome unchanged. For a fresh run in PowerShell, use
+### Run the tests
 
 ```powershell
-mvn clean test "-Dheadless=true"
-Start-Process .\allure-report\index.html
+mvn test                          # visible browsers
+mvn test "-Dheadless=true"        # no browser windows
+mvn clean test "-Dheadless=true"  # fresh run, clears target/
 ```
 
-To rebuild the dashboard without rerunning tests, use
-`allure.cmd generate target/allure-results --clean`. `mvn clean` clears
-previous results under `target/`, and `--clean` replaces the generated
-`allure-report/` folder. Keep manual files outside both directories.
+### Open the reports
 
-On macOS or Linux, use `npm` and `allure` without the `.cmd` suffix. Open
-`allure-report/index.html` with `open` on macOS or `xdg-open` on Linux.
-
-[allurerc.json](allurerc.json) embeds the report in a single HTML file.
-Open **Login smoke test** and select **A valid login opens the Products page**
-to see the steps and **TC-001 browser screenshot**. Review screenshots before
-sharing the file.
-
-## Where to find results
-
-| File | What to check |
-| --- | --- |
-| `allure-report/index.html` | Allure dashboard with test steps, timings and the browser screenshot |
-| `target/surefire-reports/index.html` | Interactive TestNG report with test results, timings and failure details |
-| `target/surefire-reports/emailable-report.html` | Compact HTML summary |
-| `Reports/execution_report.json` | Latest result written by the Java reporter |
-| `Reports/TC-001.png` | Browser screenshot from the login test |
-
-To open the summary or inspect the login result in PowerShell, run
+The Allure report is generated automatically after each run if the Allure CLI
+is installed.
 
 ```powershell
-Start-Process .\target\surefire-reports\emailable-report.html
-Get-Content .\Reports\execution_report.json
-Start-Process .\Reports\TC-001.png
+Start-Process .\allure-report\index.html                         # Allure dashboard
+Start-Process .\target\surefire-reports\index.html               # TestNG report
+Start-Process .\target\surefire-reports\emailable-report.html    # TestNG summary
+Get-Content .\Reports\execution_report.json                      # latest result
+Start-Process .\Reports\TC-001.png                               # login screenshot
 ```
 
-If Maven stops before the tests run, existing reports may be from an earlier
-run. Check the file timestamps against the Maven output.
-
-## Add a new scenario with GenAI
-
-### 1. Write a user story
-
-Add an entry to the `user_stories` array in [input/user_stories.json](input/user_stories.json).
-Use a unique ID and describe the expected behavior. For example, add this
-object after the login story, separating the two objects with a comma.
-
-```json
-{
-  "id": "US-002",
-  "title": "Sort products by price",
-  "story": "As a shopper, I want to select Price (low to high) and see all products in ascending price order."
-}
-```
-
-### 2. Generate draft test cases
-
-Use Python 3.10+ and an OpenAI API key. The [generator](genai/generate_testcases.py)
-sends **all stories** and the [prompt](genai/prompt.txt) to OpenAI on every run.
-Each successful run replaces `out/testcases.json`. Save any edits you want to
-keep before regenerating. Keep credentials and sensitive data out of stories.
-
-In PowerShell, enter the key at the hidden prompt if it is not already set.
+To rebuild the Allure report without rerunning the tests:
 
 ```powershell
-if (-not $env:OPENAI_API_KEY) {
-    $key = Read-Host "OpenAI API key" -AsSecureString
-    $env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
-}
+allure.cmd generate target/allure-results --clean
+```
+
+### Generate draft test cases
+
+This sends the prompt and all user stories to OpenAI and overwrites
+`out/testcases.json`. Keep credentials and sensitive data out of the stories.
+
+```powershell
+$env:OPENAI_API_KEY = "<your-api-key>"
+$env:OPENAI_MODEL = "gpt-4o-mini"   # optional, this is the default
 python .\genai\generate_testcases.py
+Get-Content .\out\testcases.json
 ```
 
-In Bash on macOS or Linux, use
+Do not copy the generated file over
+[qa-pom/src/test/resources/testcases.json](qa-pom/src/test/resources/testcases.json).
+The two files have different formats.
 
-```bash
-if [ -z "$OPENAI_API_KEY" ]; then
-    read -rs -p "OpenAI API key: " OPENAI_API_KEY
-    echo
-fi
-export OPENAI_API_KEY
-python3 genai/generate_testcases.py
-```
+### macOS and Linux
 
-The script reads the environment variable from the current terminal. It does
-not load a `.env` file. Never commit an API key.
+| Windows | macOS / Linux |
+| --- | --- |
+| `npm.cmd`, `allure.cmd` | `npm`, `allure` |
+| `python` | `python3` |
+| `Start-Process <file>` | `open <file>` (macOS), `xdg-open <file>` (Linux) |
+| `Get-Content <file>` | `cat <file>` |
+| `$env:NAME = "value"` | `export NAME="value"` |
 
-### 3. Review the draft
-
-After the generator prints `Generated and validated`, open the file in VS Code
-with `code out/testcases.json`, or list the cases in PowerShell.
-
-```powershell
-(Get-Content -Raw .\out\testcases.json | ConvertFrom-Json).test_cases |
-    Select-Object id, title, expected_results
-```
-
-Check the steps and expected results against the user story. Compare them
-with existing tests to avoid automating the same scenario twice. Generated
-IDs can repeat across runs. Reserve `TC-001` for the existing login test and
-choose an unused ID for each new automated test.
-
-Git ignores `out/testcases.json`, so it will not appear in Source Control.
-
-### 4. Implement the approved scenario in Java
-
-**Keep the two JSON files separate.** The generator produces Gherkin steps
-and expected results. The [Java test data](qa-pom/src/test/resources/testcases.json)
-supplies `username`, `password` and `expected_title` to the login test.
-Copying the draft over the Java file would break that test.
-
-For the price sorting example, the developer would take these steps.
-
-1. Add methods to [InventoryPage](qa-pom/src/test/java/com/example/qapom/pages/InventoryPage.java)
-   to read product prices and select **Price (low to high)**.
-2. Add a TestNG test in the [tests directory](qa-pom/src/test/java/com/example/qapom/tests).
-   Log in, capture the original prices, apply the sort and compare the displayed
-   prices with a numerically sorted copy of the original list.
-3. Supply any data the new test needs. The current login test reads only the
-   first entry in the Java data file, so adding a JSON entry alone runs no new test.
-4. Register the new test class in [testng.xml](qa-pom/src/test/resources/testng.xml).
-5. Run `mvn test` and open the HTML report. Confirm that the new test appears
-   alongside the login test and review any failures.
+The [scripts](scripts) folder has shortcuts for running the tests
+(`test.bat`, `test.sh`) and the generator (`generate.bat`, `generate.sh`).
