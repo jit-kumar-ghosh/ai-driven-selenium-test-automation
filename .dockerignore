@@ -1,0 +1,9 @@
+.git
+target
+Reports
+allure-report
+allure-results
+docker-output
+.env
+.venv
+.vscode

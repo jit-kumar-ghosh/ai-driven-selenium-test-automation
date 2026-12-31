@@ -40,6 +40,104 @@ flowchart LR
     F --> G[mvn test]
 ```
 
+## Run with Docker
+
+Docker is optional. It runs the tests against a Selenium Grid with Chrome and
+Edge containers, so the only thing to install is
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker
+Engine with Compose v2). Running locally with `mvn test` works as before.
+
+```mermaid
+flowchart LR
+    A[tests container] --> H[Selenium Grid hub]
+    H --> C[Chrome node]
+    H --> E[Edge node]
+    A -->|docker compose cp| O[docker-output folder]
+```
+
+Start Docker Desktop, then run these from the project root:
+
+```powershell
+# build, start the Grid and run the tests
+docker compose up --build --force-recreate --exit-code-from tests tests
+docker compose cp tests:/output/. docker-output   # copy the reports to your machine
+docker compose down                               # stop and remove the containers
+```
+
+The first run downloads several GB of images. Copy the reports before
+`docker compose down`, because they are lost when the container is removed.
+
+To run one test group, or run with visible browser windows, set these before
+`docker compose up`. They stay set until you close the terminal.
+
+```powershell
+$env:TEST_GROUPS = "smoke"
+$env:HEADLESS = "false"
+```
+
+| What | Where |
+| --- | --- |
+| Grid console | <http://localhost:4444> |
+| Watch Chrome / Edge (with `HEADLESS=false`) | <http://localhost:7900> / <http://localhost:7901>, password `secret` |
+| Allure report | `docker-output/<run>/allure-report/index.html` |
+| TestNG report | `docker-output/<run>/surefire-reports/index.html` |
+| Screenshots and latest result | `docker-output/<run>/Reports/` |
+
+Reports are copied into `docker-output/<date-time>/` (UTC). The Edge image is
+available for x86-64 only, so on ARM machines it runs under emulation.
+
+To run the tests from your machine against the Docker Grid:
+
+```powershell
+docker compose up -d selenium-hub chrome edge
+mvn test "-DgridUrl=http://localhost:4444"
+```
+
+## Jenkins CI
+
+The [Jenkinsfile](Jenkinsfile) runs the tests headless:
+
+| Build | Test groups |
+| --- | --- |
+| Pull request into `master` or `develop` | `smoke` |
+| Push or merge to `master` or `develop` | `smoke` |
+| Daily run on `master` | `smoke` and `regression` |
+
+Each build publishes the test results and keeps the screenshots and reports as
+build artifacts. Pull requests into other branches skip the tests, and their
+builds can still show as passed.
+
+Tag every new test with its group, for example `@Test(groups = "regression")`.
+A test without a group does not run in Jenkins. To run one group locally:
+
+```powershell
+mvn test "-Dgroups=smoke"
+```
+
+### Agent requirements
+
+The Jenkins agent needs JDK 17 or later, Maven, Git, Google Chrome and Microsoft
+Edge. `mvn` must be on the `PATH` of the account that runs Jenkins. Install the
+Allure CLI for that account too if you want the Allure report.
+
+### Job setup (once)
+
+1. Install the **Pipeline**, **GitHub Branch Source** and **JUnit** plugins.
+2. Create a **Multibranch Pipeline** job and add this GitHub repository as a
+   **GitHub** branch source, with a personal access token as the credential.
+3. Under **Behaviors**, set branch discovery to **Exclude branches that are also
+   filed as PRs**, so a pull request is not built twice.
+4. Trigger builds on pull requests in one of two ways:
+   - **Webhook** (Jenkins reachable from the internet): in the GitHub repository
+     settings, add `https://<jenkins-url>/github-webhook/` with the **Pull
+     requests** and **Pushes** events.
+   - **Polling** (local Jenkins): in the job, enable **Periodically if not
+     otherwise run** with an interval of a few minutes.
+5. Run **Scan Repository Now**.
+
+The daily run starts between 02:00 and 02:59 in the Jenkins server's time zone.
+It is registered after `master` has been built once.
+
 ## Prerequisites
 
 | Tool | Version | Needed for |
