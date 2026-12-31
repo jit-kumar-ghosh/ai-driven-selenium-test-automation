@@ -1,0 +1,60 @@
+services:
+  selenium-hub:
+    image: selenium/hub:4.38.0
+    ports:
+      - "4444:4444" # Grid console: http://localhost:4444
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:4444/status | grep -q '\"ready\": *true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  chrome:
+    image: selenium/node-chrome:4.38.0
+    shm_size: 2gb
+    depends_on:
+      - selenium-hub
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+    ports:
+      - "7900:7900" # watch Chrome: http://localhost:7900 (password: secret)
+
+  edge:
+    image: selenium/node-edge:4.38.0
+    platform: linux/amd64
+    shm_size: 2gb
+    depends_on:
+      - selenium-hub
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+    ports:
+      - "7901:7900" # watch Edge: http://localhost:7901 (password: secret)
+
+  tests:
+    build: .
+    depends_on:
+      selenium-hub:
+        condition: service_healthy
+      chrome:
+        condition: service_started
+      edge:
+        condition: service_started
+    environment:
+      HEADLESS: ${HEADLESS:-true}
+      TEST_GROUPS: ${TEST_GROUPS:-}
+    # Run the tests, collect the reports in /output, and exit with the Maven result.
+    # "docker compose cp" copies them to the host (see README.md). Unlike a volume
+    # mount, that also works when the project is on a removable drive.
+    command:
+      - sh
+      - -c
+      - |
+        mvn -B test -DgridUrl=http://selenium-hub:4444 -Dheadless=$$HEADLESS $${TEST_GROUPS:+-Dgroups=$$TEST_GROUPS}
+        status=$$?
+        out=/output/$$(date +%Y%m%d-%H%M%S)
+        mkdir -p "$$out"
+        for dir in Reports allure-report target/surefire-reports; do
+          if [ -d "$$dir" ]; then cp -r "$$dir" "$$out/"; fi
+        done
+        echo "Reports collected in $$out"
+        exit $$status

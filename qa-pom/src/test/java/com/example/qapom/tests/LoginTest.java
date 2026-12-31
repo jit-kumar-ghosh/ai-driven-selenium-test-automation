@@ -14,7 +14,7 @@ import org.testng.annotations.Test;
 import java.io.InputStream;
 
 public class LoginTest extends BaseTest {
-    @Test(description = "A valid login opens the Products page")
+    @Test(description = "A valid login opens the Products page", groups = "smoke")
     public void validUserCanLogin() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         TestCaseFile data;

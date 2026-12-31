@@ -9,7 +9,7 @@ import org.testng.annotations.Parameters;
 public abstract class BaseTest {
     private final ThreadLocal<WebDriver> browsers = new ThreadLocal<>();
 
-    @BeforeMethod
+    @BeforeMethod(alwaysRun = true)
     @Parameters("browser")
     public void startBrowser(@Optional("chrome") String browser) {
         browsers.set(DriverFactory.create(browser));
